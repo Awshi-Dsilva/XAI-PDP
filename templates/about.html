@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>XAI-PDP | How it works</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+<nav class="navbar bg-white border-bottom px-4 py-2 d-flex justify-content-between align-items-center">
+  <div class="d-flex align-items-center gap-2">
+    <span>🛡️</span>
+    <span class="fw-bold nav-brand">XAI-PDP</span>
+  </div>
+  <a href="/" class="btn btn-outline-secondary btn-sm">← Back to detector</a>
+</nav>
+
+<div class="container py-5" style="max-width:780px">
+  <h1 class="fw-bold mb-1">How this system works</h1>
+  <p class="text-muted mb-5">An Explainable AI Platform for Phishing Detection in Emails and URLs</p>
+
+  <div class="card mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-semibold mb-3">System pipeline — step by step</h5>
+      <ol class="small text-muted mb-0" style="line-height: 2.4">
+        <li><strong>User submits</strong> a URL or email text through the web interface</li>
+        <li><strong>Input is validated</strong> for minimum length and correct format</li>
+        <li><strong>18 numerical features</strong> are extracted based on known phishing behaviour patterns</li>
+        <li><strong>Random Forest model</strong> classifies the input as Phishing or Legitimate with a probability</li>
+        <li><strong>Risk score (0–100)</strong> is computed from the phishing probability</li>
+        <li><strong>SHAP TreeExplainer</strong> identifies the 3 features that most influenced the decision</li>
+        <li><strong>Plain-English explanations</strong> are generated from those feature names</li>
+        <li><strong>Result is displayed</strong> with verdict, risk bar, SHAP breakdown, and awareness tips</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-semibold mb-3">Technology stack</h5>
+      <div class="row row-cols-2 g-2 small">
+        <div class="col"><strong>Language:</strong> Python 3.11</div>
+        <div class="col"><strong>ML model:</strong> Random Forest (Scikit-learn)</div>
+        <div class="col"><strong>Explainability:</strong> SHAP TreeExplainer</div>
+        <div class="col"><strong>Data processing:</strong> Pandas + NumPy</div>
+        <div class="col"><strong>Web framework:</strong> Flask</div>
+        <div class="col"><strong>Frontend:</strong> HTML + CSS + Bootstrap 5</div>
+        <div class="col"><strong>Visualisation:</strong> Matplotlib + Seaborn</div>
+        <div class="col"><strong>Model storage:</strong> Joblib (.pkl files)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-semibold mb-3">What is SHAP?</h5>
+      <p class="small text-muted mb-0">
+        SHAP (SHapley Additive exPlanations) is a method from cooperative game theory that
+        fairly assigns each feature a contribution score for a given prediction.
+        A positive SHAP value means that feature pushed the decision toward
+        <em>phishing</em>; a negative value pushed it toward <em>legitimate</em>.
+        The larger the absolute value, the more important that feature was.
+        SHAP is the only additive feature attribution method with mathematical guarantees of
+        consistency and accuracy, making it the academic standard for explainable AI.
+      </p>
+    </div>
+  </div>
+
+  <div class="text-center mt-4">
+    <a href="/" class="btn btn-primary px-5">Try the detector</a>
+  </div>
+</div>
+</body>
+</html>

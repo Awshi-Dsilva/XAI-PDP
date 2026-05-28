@@ -1,0 +1,32 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Large DLL and binary files
+*.dll
+*.so
+*.dylib
+*.lib
+*.exp
+
+# Egg info
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+
+# Plots
+evaluation/plots/*.png
+
+# OS
+.DS_Store
+Thumbs.db
