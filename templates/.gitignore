@@ -30,3 +30,4 @@ evaluation/plots/*.png
 # OS
 .DS_Store
 Thumbs.db
+*.db

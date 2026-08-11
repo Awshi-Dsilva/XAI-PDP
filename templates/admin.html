@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XAI-PDP | Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav class="navbar bg-white border-bottom px-4 py-2 d-flex justify-content-between align-items-center">
+  <div class="d-flex align-items-center gap-2">
+    <span>🛡️</span>
+    <span class="fw-bold">XAI-PDP Admin</span>
+    <span class="badge bg-danger ms-1" style="font-size:9px">ADMIN</span>
+  </div>
+  <div class="d-flex gap-3 align-items-center">
+    <a href="/" class="btn btn-outline-primary btn-sm">Go to Detector</a>
+    <a href="/logout" class="btn btn-outline-secondary btn-sm">Sign out</a>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <h4 class="fw-bold mb-4">Admin Dashboard</h4>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-3">
+      <div class="card text-center p-3">
+        <div class="fw-bold" style="font-size:28px;color:#1a73e8">
+          {{ total_checks }}
+        </div>
+        <div class="text-muted small">Total checks</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center p-3">
+        <div class="fw-bold" style="font-size:28px;color:#ef4444">
+          {{ phishing_count }}
+        </div>
+        <div class="text-muted small">Phishing detected</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center p-3">
+        <div class="fw-bold" style="font-size:28px;color:#22c55e">
+          {{ legit_count }}
+        </div>
+        <div class="text-muted small">Legitimate detected</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center p-3">
+        <div class="fw-bold" style="font-size:28px;color:#7c3aed">
+          {{ active_sessions }}
+        </div>
+        <div class="text-muted small">Active sessions</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <h5 class="fw-semibold mb-3">Recent prediction history</h5>
+      {% if history %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead class="table-dark">
+            <tr>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Input</th>
+              <th>Result</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td class="small text-muted">{{ item.time }}</td>
+              <td><span class="badge bg-secondary">{{ item.type }}</span></td>
+              <td class="small">{{ item.input[:50] }}...</td>
+              <td>
+                {% if item.result == 'Phishing' %}
+                <span class="badge bg-danger">Phishing</span>
+                {% else %}
+                <span class="badge bg-success">Legitimate</span>
+                {% endif %}
+              </td>
+              <td class="small">{{ item.confidence }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small">No predictions yet this session.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+</body>
+</html>

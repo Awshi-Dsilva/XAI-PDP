@@ -1,0 +1,5 @@
+venv/
+__pycache__/
+xai_pdp.db
+xai_pdp.log
+.env

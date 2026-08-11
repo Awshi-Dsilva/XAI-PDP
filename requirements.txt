@@ -1,0 +1,12 @@
+flask
+pandas
+numpy
+scikit-learn
+shap
+joblib
+matplotlib
+seaborn
+flask-wtf
+flask-limiter
+python-dotenv
+pytest

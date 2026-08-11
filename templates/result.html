@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,13 +9,33 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<script>
+(function(){
+  var saved = localStorage.getItem('xai-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+})();
+(function(){
+  var result = "{{ result }}";
+  var input  = "{{ display_input }}";
+  var type   = "{{ input_type_label }}";
+  var history = JSON.parse(localStorage.getItem('xai-history') || '[]');
+  var now = new Date();
+  var time = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  history.push({result: result, input: type + ': ' + input, time: time});
+  if (history.length > 20) history = history.slice(-20);
+  localStorage.setItem('xai-history', JSON.stringify(history));
+})();
+</script>
 
 <nav class="navbar bg-white border-bottom px-4 py-2 d-flex justify-content-between align-items-center">
   <div class="d-flex align-items-center gap-2">
     <span>🛡️</span>
     <span class="fw-bold">XAI-PDP</span>
   </div>
+  <div class="d-flex gap-2">
+  <button onclick="window.print()" class="btn-print">🖨️ Print result</button>
   <a href="/" class="btn btn-outline-secondary btn-sm">← Check another</a>
+</div>
 </nav>
 
 <div class="container py-4">
@@ -125,10 +145,14 @@
     <div class="card-body p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-          <h5 class="fw-semibold mb-1">📊 Complete feature breakdown</h5>
-          <p class="text-muted small mb-0">
-            Every feature used by the model with its SHAP value.
-          </p>
+          <h5>📊 Complete feature breakdown</h5>
+<p class="text-muted small">
+  Every feature used by the model with its SHAP value.
+  <strong>Direction shows whether each individual feature pushed toward
+  Phishing (+) or Legitimate (−). Some features may push in the opposite
+  direction to the overall result — this is normal and shows the model's
+  complete reasoning.</strong>
+</p>
         </div>
         <button class="btn btn-sm btn-outline-secondary"
                 onclick="toggleTable()" id="toggle-btn">
