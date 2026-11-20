@@ -3,3 +3,11 @@ __pycache__/
 xai_pdp.db
 xai_pdp.log
 .env
+
+data/*.csv
+email_archive/
+venv/
+.env
+*.bak
+*.bak2
+*.bak3
