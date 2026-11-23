@@ -216,23 +216,27 @@ def extract_url_features(url):
     Also includes typosquat feature to detect misspelled brand domains
     like facedook.com, paypa1.com, g00gle.com.
     """
-    url       = url.strip()
+    raw       = url.strip()
+    # The training URLs were stored WITHOUT a scheme, so strip it here so that
+    # "google.com" and "https://google.com" produce identical length/depth/entropy.
+    url       = re.sub(r'^[a-zA-Z][a-zA-Z0-9+.\-]*://', '', raw)
     url_lower = url.lower()
 
     keyword_count  = sum(1 for kw in URL_PHISHING_KEYWORDS
                          if kw in url_lower)
     common_tlds    = [".com", ".org", ".net", ".edu", ".gov",
                       ".co.uk", ".ac.uk", ".gov.uk", ".lk"]
-    parsed_url     = urlparse(url_lower if '//' in url_lower
-                              else f"http://{url_lower}")
-    domain_for_tld = parsed_url.netloc.split(':')[0]
+    try:
+        domain_for_tld = urlparse(f"http://{url_lower}").netloc.split(':')[0]
+    except ValueError:                      # malformed input such as "http://[abc"
+        domain_for_tld = url_lower.split('/')[0].split(':')[0]
     suspicious_tld = 0 if any(domain_for_tld.endswith(t)
                                for t in common_tlds) else 1
 
     return {
         "length":          len(url),
         "dots":            url.count('.'),
-        "no_https":        0 if url_lower.startswith("https") else 1,
+        "no_https":        0 if raw.lower().startswith("https") else 1,
         "has_login":       1 if "login"   in url_lower else 0,
         "has_at":          1 if "@"       in url       else 0,
         "has_dash":        1 if "-"       in url       else 0,

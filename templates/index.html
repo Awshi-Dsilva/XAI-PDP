@@ -126,12 +126,12 @@
             Email text to analyse
           </label>
           <textarea name="input_text" id="email-input"
-                    class="form-control" rows="7" maxlength="10000"
+                    class="form-control" rows="7" maxlength="200000"
                     aria-label="Enter email text to analyse for phishing"
-                    placeholder="Paste the email subject and body here..."></textarea>
+                    placeholder="Paste the email body here — or the FULL email including headers (From:, Reply-To:, Authentication-Results:) for sender and attachment checks..."></textarea>
           <div class="d-flex justify-content-between mt-1 mb-3">
             <small class="text-muted">Include subject and body for best accuracy</small>
-            <small class="text-muted counter" id="email-counter">0 / 10000</small>
+            <small class="text-muted counter" id="email-counter">0 / 200000</small>
           </div>
           <!-- Quick test buttons -->
           <div class="mb-3">
@@ -277,7 +277,7 @@
     var inp = document.getElementById('email-input');
     inp.value = val;
     document.getElementById('email-counter').textContent =
-      val.length + ' / 10000';
+      val.length + ' / 200000';
   }
 
   // ── Character counters ─────────────────────
@@ -287,7 +287,7 @@
   });
   document.getElementById('email-input').addEventListener('input', function() {
     document.getElementById('email-counter').textContent =
-      this.value.length + ' / 10000';
+      this.value.length + ' / 200000';
   });
 
   // ── Submit spinners ────────────────────────

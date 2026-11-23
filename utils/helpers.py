@@ -1,11 +1,20 @@
 # utils/helpers.py
 # Utility functions for XAI-PDP
 import re
+import unicodedata
 from datetime import datetime
 
 
+_INVISIBLE = re.compile(r'[\u200b-\u200d\u2060\u00ad\ufeff\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]')
+
+
 def sanitise_input(text, max_length=10000):
-    """Strips whitespace and enforces character limit on user input."""
+    """Normalises Unicode (NFKC), removes invisible/zero-width characters, strips whitespace and
+    enforces the length limit. Newlines and tabs are kept so email words are not glued together."""
+    if not isinstance(text, str):
+        return ""
+    text = unicodedata.normalize("NFKC", text)
+    text = _INVISIBLE.sub("", text)
     return text.strip()[:max_length]
 
 

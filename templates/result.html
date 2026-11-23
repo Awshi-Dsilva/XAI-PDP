@@ -76,6 +76,21 @@
     </div>
   </div>
 
+  {% if rule_facts or rule_judgements %}
+  <div class="alert alert-info mb-4" role="note">
+    <strong>Safety rules applied</strong>
+    {% if rule_facts %}
+    <div class="mt-2 fw-semibold small">Verifiable facts <span class="text-muted fw-normal">(you can check these yourself in the address or the pasted headers)</span></div>
+    <ul class="mb-2">{% for n in rule_facts %}<li>{{ n }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if rule_judgements %}
+    <div class="mt-2 fw-semibold small">Judgements made by the rules <span class="text-muted fw-normal">(based on wording and lists, so not proof)</span></div>
+    <ul class="mb-2">{% for n in rule_judgements %}<li>{{ n }}</li>{% endfor %}</ul>
+    {% endif %}
+    <div class="small text-muted">The cards below show what the AI model itself noticed. That describes the model, not proof about the message.</div>
+  </div>
+  {% endif %}
+
   <div class="row g-4">
 
     <!-- SHAP Explanations -->
@@ -212,6 +227,27 @@
           </table>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body p-4">
+      <h6 class="fw-semibold mb-1">Was this result wrong?</h6>
+      <p class="text-muted small mb-3">
+        Optional. If you click, the text you checked is sent to the project's review queue so a person can
+        check it and it can help improve future versions. Nothing is trained automatically.
+      </p>
+      <form method="post" action="/feedback" class="d-flex gap-2 flex-wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="input_type" value="{{ input_type }}">
+        <input type="hidden" name="model_result" value="{{ result }}">
+        <input type="hidden" name="feedback_text" value="{{ feedback_text }}">
+        {% if result == 'Phishing' %}
+        <button class="btn btn-outline-secondary btn-sm" name="user_label" value="legitimate">This is actually safe</button>
+        {% else %}
+        <button class="btn btn-outline-danger btn-sm" name="user_label" value="phishing">This is actually phishing</button>
+        {% endif %}
+      </form>
     </div>
   </div>
 

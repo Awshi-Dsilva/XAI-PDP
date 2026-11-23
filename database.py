@@ -68,3 +68,70 @@ def get_stats():
     phishing = cursor.fetchone()[0]
     conn.close()
     return {"total": total, "phishing": phishing, "legitimate": total - phishing}
+
+
+# ─── User feedback / review queue (opt-in, separate from predictions) ───────────────
+def _ensure_feedback_table(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS feedback (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp      TEXT NOT NULL,
+            input_type     TEXT NOT NULL,
+            input_text     TEXT NOT NULL,
+            model_result   TEXT NOT NULL,
+            user_label     TEXT NOT NULL,
+            reviewer_label TEXT
+        )
+    """)
+
+
+def save_feedback(input_type, input_text, model_result, user_label):
+    """Stores one user report ("this result is wrong"). Returns the new row id."""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        _ensure_feedback_table(conn)
+        cur = conn.execute(
+            "INSERT INTO feedback (timestamp, input_type, input_text, model_result, user_label) VALUES (?,?,?,?,?)",
+            (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), input_type, input_text[:3000], model_result, user_label))
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_pending_feedback(limit=50):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        _ensure_feedback_table(conn)
+        return conn.execute(
+            "SELECT id, timestamp, input_type, input_text, model_result, user_label FROM feedback "
+            "WHERE reviewer_label IS NULL ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    finally:
+        conn.close()
+
+
+def review_feedback(feedback_id, reviewer_label):
+    """reviewer_label: 'phishing', 'legitimate' or 'discard'. Returns True if a row was updated."""
+    if reviewer_label not in ("phishing", "legitimate", "discard"):
+        return False
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        _ensure_feedback_table(conn)
+        cur = conn.execute("UPDATE feedback SET reviewer_label = ? WHERE id = ?", (reviewer_label, feedback_id))
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def get_reviewed_feedback():
+    """Only human-reviewed, non-discarded rows: (input_type, input_text, label 0/1) for retraining."""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        _ensure_feedback_table(conn)
+        rows = conn.execute(
+            "SELECT input_type, input_text, reviewer_label FROM feedback "
+            "WHERE reviewer_label IN ('phishing','legitimate') ORDER BY id").fetchall()
+        return [(t, x, 1 if lab == "phishing" else 0) for t, x, lab in rows]
+    finally:
+        conn.close()

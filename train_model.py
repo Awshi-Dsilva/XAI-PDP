@@ -141,6 +141,9 @@ def load_email_dataset(csv_path):
         if str_cols:
             text_col = max(str_cols, key=lambda c: df[c].astype(str).str.len().mean())
     print(f"  Text column detected: '{text_col}'")
+    _before = len(df)
+    df = df.drop_duplicates(subset=text_col)
+    print(f"  Removed {_before - len(df):,} duplicate emails")
 
     # ── Auto-detect label column ────────────────────────────
     label_col = None

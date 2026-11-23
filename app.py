@@ -6,7 +6,7 @@ import logging
 import logging.handlers
 import time
 
-from flask import Flask, render_template, request, session, redirect
+from flask import Response, jsonify, Flask, render_template, request, session, redirect
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -29,6 +29,8 @@ from config import (
     SESSION_COOKIE_HTTPONLY, SESSION_COOKIE_SAMESITE,
     PERMANENT_SESSION_LIFETIME, MAX_CONTENT_LENGTH
 )
+from utils.decision import apply_rules, split_findings, uncertainty_note, blocklist_domains
+from utils.email_forensics import email_body_for_model
 from utils.helpers import sanitise_input, log_prediction
 
 
@@ -104,14 +106,15 @@ def predict():
     """
     input_type = request.form.get("input_type", "url").strip().lower()
     raw_input = request.form.get("input_text", "").strip()
-    input_text = sanitise_input(raw_input)
+    input_text = sanitise_input(raw_input, max_length=200000 if input_type == "email" else 10000)
     t_start = time.time()
 
     log.info(f"New request — input_type: {input_type} | length: {len(input_text)} chars")
 
     # ── Step 1: Validate and extract features ────────────────
     try:
-        features = extract_features(input_text, input_type)
+        model_text = email_body_for_model(input_text) if input_type == "email" else input_text
+        features = extract_features(model_text, input_type)
     except ValueError as validation_error:
         log.warning(f"Validation failed: {validation_error}")
         return render_template(
@@ -129,8 +132,16 @@ def predict():
         prediction = model.predict([feature_values])[0]
         probabilities = model.predict_proba([feature_values])[0]
         phishing_prob = float(probabilities[1])
+        model_prob = phishing_prob
+        phishing_prob, rule_notes = apply_rules(input_type, input_text, features, phishing_prob)
+        if phishing_prob != model_prob:          # a rule changed the probability -> update the verdict
+            prediction = 1 if phishing_prob > 0.5 else 0
         result_label = "Phishing" if prediction == 1 else "Legitimate"
-        confidence = round(max(probabilities) * 100, 1)
+        confidence = round(max(phishing_prob, 1 - phishing_prob) * 100, 1)
+        _unc = uncertainty_note(model_prob, phishing_prob)
+        if _unc:
+            rule_notes = rule_notes + [_unc]
+        rule_facts, rule_judgements = split_findings(rule_notes)
         risk = compute_risk_score(phishing_prob)
 
         top_features, shap_scores, shap_pcts = get_top_shap_features(
@@ -190,7 +201,104 @@ def predict():
         shap_scores=shap_scores,
         shap_pcts=shap_pcts,
         elapsed_ms=elapsed_ms,
+        rule_notes=rule_notes,
+        rule_facts=rule_facts,
+        rule_judgements=rule_judgements,
+        feedback_text=input_text[:3000],
     )
+
+
+@app.route("/api/check", methods=["POST"])
+@csrf.exempt
+@limiter.limit("20 per minute")
+def api_check():
+    """JSON API: POST {"type": "url"|"email", "text": "..."} -> verdict, risk score, reasons."""
+    data = request.get_json(silent=True) or {}
+    input_type = str(data.get("type", "url")).strip().lower()
+    text = sanitise_input(str(data.get("text", "")), max_length=200000 if input_type == "email" else 10000)
+    if input_type not in ("url", "email"):
+        return jsonify(error="type must be 'url' or 'email'"), 400
+    try:
+        model_text = email_body_for_model(text) if input_type == "email" else text
+        features = extract_features(model_text, input_type)
+    except ValueError as err:
+        return jsonify(error=str(err)), 400
+    model = url_model if input_type == "url" else email_model
+    explainer = url_explainer if input_type == "url" else email_explainer
+    values = list(features.values())
+    model_prob = float(model.predict_proba([values])[0][1])
+    prob, notes = apply_rules(input_type, text, features, model_prob)
+    top, shap_scores, _ = get_top_shap_features(features, explainer, n_top=3)
+    risk = compute_risk_score(prob)
+    return jsonify(
+        verdict="phishing" if prob > 0.5 else "legitimate",
+        phishing_probability=round(prob, 4),
+        model_probability=round(model_prob, 4),
+        risk_score=risk["score"], risk_label=risk["label"],
+        rule_findings=notes,
+        verified_facts=split_findings(notes)[0],
+        rule_judgements=split_findings(notes)[1],
+        uncertain=uncertainty_note(model_prob, prob) is not None,
+        top_model_signals=[{"feature": f, "shap": round(shap_scores[f], 4)} for f in top],
+        disclaimer="Educational tool - no automated system can guarantee 100% detection.",
+    )
+
+
+@app.route("/feedback", methods=["POST"])
+@limiter.limit("10 per minute")
+def feedback():
+    """Opt-in report that a result was wrong. Goes to a review queue; nothing is trained automatically."""
+    input_type = request.form.get("input_type", "").strip().lower()
+    user_label = request.form.get("user_label", "").strip().lower()
+    model_result = request.form.get("model_result", "").strip()[:20]
+    text = sanitise_input(request.form.get("feedback_text", ""))[:3000]
+    if input_type not in ("url", "email") or user_label not in ("phishing", "legitimate") or len(text) < 5:
+        return render_template("feedback_thanks.html", ok=False), 400
+    database.save_feedback(input_type, text, model_result, user_label)
+    return render_template("feedback_thanks.html", ok=True)
+
+
+@app.route("/admin/feedback")
+def admin_feedback():
+    if session.get("role") != "admin":
+        return redirect("/login")
+    return render_template("admin_feedback.html", rows=database.get_pending_feedback(50))
+
+
+@app.route("/admin/feedback/<int:feedback_id>", methods=["POST"])
+def admin_feedback_review(feedback_id):
+    if session.get("role") != "admin":
+        return redirect("/login")
+    database.review_feedback(feedback_id, request.form.get("decision", "").strip().lower())
+    return redirect("/admin/feedback")
+
+
+@app.route("/admin/feedback.csv")
+def admin_feedback_csv():
+    """Human-reviewed reports as text,label CSV (label 1 = phishing) for the next retraining round."""
+    if session.get("role") != "admin":
+        return redirect("/login")
+    import csv, io
+    buf = io.StringIO(); w = csv.writer(buf)
+    w.writerow(["input_type", "text", "label"])
+    for t, x, lab in database.get_reviewed_feedback():
+        w.writerow([t, x, lab])
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=reviewed_feedback.csv"})
+
+
+@app.route("/admin/blocklist.txt")
+def admin_blocklist():
+    """Hosts that a human reviewer confirmed as phishing, as a plain list for a DNS filter or firewall.
+    This app only WARNS; blocking is done by the tool that imports this list."""
+    if session.get("role") != "admin":
+        return redirect("/login")
+    domains = blocklist_domains(database.get_reviewed_feedback())
+    body = ("# XAI-PDP blocklist: hosts a human reviewer confirmed as phishing\n"
+            "# Review before use and remove anything you do not want blocked.\n"
+            + "\n".join(domains) + ("\n" if domains else ""))
+    return Response(body, mimetype="text/plain",
+                    headers={"Content-Disposition": "attachment; filename=xai_pdp_blocklist.txt"})
 
 
 @app.route("/about")
@@ -242,6 +350,11 @@ def admin():
 
 
 # ─── Error handlers ─────────────────────────────────────────────
+
+@app.errorhandler(413)
+def too_large(e):
+    return render_template("too_large.html"), 413
+
 
 @app.errorhandler(404)
 def page_not_found(e):

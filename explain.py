@@ -168,6 +168,8 @@ URL_TIPS = [
     "If a URL was sent to you unexpectedly via email, SMS, or social media — go directly to the organisation's official website instead of clicking the link.",
     "Use a free scanner like VirusTotal (virustotal.com) to check any suspicious link before clicking.",
     "Be extra cautious of shortened URLs (bit.ly, tinyurl) — they hide the real destination until you click.",
+    "Already clicked or typed details into a suspicious page? Change that account's password at once, turn on multi-factor authentication, tell your bank if payment details were shared, and report the link.",
+    "A 'Legitimate' result is not a guarantee: brand-new attacks can look normal. When money or passwords are involved, type the official address yourself.",
 ]
 
 EMAIL_TIPS = [
@@ -177,6 +179,8 @@ EMAIL_TIPS = [
     "If you are unsure, contact the organisation directly using a phone number or website you already know — never use contact details from the suspicious email itself.",
     "Generic greetings like 'Dear Customer' or 'Dear User' suggest the sender does not actually know who you are.",
     "Report suspicious emails to your email provider or to the National Cyber Security Centre (NCSC) — reporting helps protect others too.",
+    "Never share one-time passcodes (OTP), PINs or card numbers — no bank or telecom company asks for them by email, SMS or phone.",
+    "Treat unexpected attachments (.zip, .html, .exe, macro-enabled Office files) and QR codes in emails as unsafe until you have confirmed with the sender another way.",
 ]
 
 
