@@ -3,277 +3,155 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>XAI-PDP | Result</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>XAI-PDP | Case result</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <script>
-(function(){
-  var saved = localStorage.getItem('xai-theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-})();
-(function(){
-  var result = "{{ result }}";
-  var input  = "{{ display_input }}";
-  var type   = "{{ input_type_label }}";
+(function () {
+  document.documentElement.setAttribute('data-theme', localStorage.getItem('xai-theme') || 'light');
   var history = JSON.parse(localStorage.getItem('xai-history') || '[]');
-  var now = new Date();
-  var time = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
-  history.push({result: result, input: type + ': ' + input, time: time});
-  if (history.length > 20) history = history.slice(-20);
-  localStorage.setItem('xai-history', JSON.stringify(history));
+  var d = new Date();
+  history.push({ result: "{{ result }}", input: "{{ input_type_label }}: " + {{ display_input | tojson }},
+                 time: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') });
+  localStorage.setItem('xai-history', JSON.stringify(history.slice(-20)));
 })();
 </script>
 
-<nav class="navbar bg-white border-bottom px-4 py-2 d-flex justify-content-between align-items-center">
-  <div class="d-flex align-items-center gap-2">
-    <span>🛡️</span>
-    <span class="fw-bold">XAI-PDP</span>
-  </div>
-  <div class="d-flex gap-2">
-  <button onclick="window.print()" class="btn-print">🖨️ Print result</button>
-  <a href="/" class="btn btn-outline-secondary btn-sm">← Check another</a>
-</div>
-</nav>
-
-<div class="container py-4">
-
-  <!-- Result Banner -->
-  <div class="result-banner {% if result == 'Phishing' %}banner-phishing{% else %}banner-legit{% endif %} mb-4">
-    <div class="d-flex align-items-center gap-3 flex-wrap">
-      <div class="result-emoji">
-        {% if result == "Phishing" %}⚠️{% else %}✅{% endif %}
-      </div>
-      <div class="flex-grow-1">
-        <div class="result-verdict">{{ result }}</div>
-        <div class="result-meta">
-          {{ input_type_label }} analysed &nbsp;·&nbsp;
-          {{ confidence }}% confidence &nbsp;·&nbsp;
-          {{ elapsed_ms }}ms
-        </div>
-        <div class="result-input-display mt-1">
-          <em>"{{ display_input }}"</em>
-        </div>
-      </div>
-      <div class="text-end">
-        <div class="risk-level-label">{{ risk.label }}</div>
-        <div class="risk-score-number">
-          {{ risk.score }}<span class="risk-score-denom">/100</span>
-        </div>
-      </div>
+<div class="page">
+  <header class="masthead">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">X</span>
+      <div><div class="brand-name">XAI-PDP</div><div class="brand-sub">Case result</div></div>
     </div>
-    <div class="mt-3">
-      <div class="d-flex justify-content-between small mb-1">
-        <span>Risk score</span>
-        <span>{{ risk.score }} / 100</span>
-      </div>
-      <div class="risk-bar-track">
-        <div class="risk-bar-fill {% if result == 'Phishing' %}fill-danger{% else %}fill-safe{% endif %}"
-             style="width: {{ risk.score }}%"></div>
-      </div>
+    <nav class="top-actions">
+      <button class="ghost" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode">Dark mode</button>
+      <button class="ghost" type="button" onclick="window.print()">Print</button>
+      <a class="ghost-link" href="/">Check another</a>
+    </nav>
+  </header>
+
+  <section class="verdict verdict-{{ 'bad' if result == 'Phishing' else 'good' }}">
+    <div class="stamp">{{ result }}</div>
+    <div class="verdict-body">
+      <p class="kicker">{{ input_type_label }} analysed in {{ elapsed_ms }} ms &middot; model confidence {{ confidence }}%</p>
+      <h1>{{ 'This looks like phishing.' if result == 'Phishing' else 'Nothing suspicious was found.' }}</h1>
+      <p class="input-echo"><span>Input</span><code>{{ display_input }}</code></p>
     </div>
-  </div>
+    <div class="score">
+      <div class="score-label">{{ risk.label }}</div>
+      <div class="score-num">{{ risk.score }}<small>/100</small></div>
+      <div class="meter"><i style="width: {{ risk.score }}%"></i></div>
+    </div>
+  </section>
 
   {% if rule_facts or rule_judgements %}
-  <div class="alert alert-info mb-4" role="note">
-    <strong>Safety rules applied</strong>
+  <section class="rules">
+    <h2>Safety rules and forensics</h2>
     {% if rule_facts %}
-    <div class="mt-2 fw-semibold small">Verifiable facts <span class="text-muted fw-normal">(you can check these yourself in the address or the pasted headers)</span></div>
-    <ul class="mb-2">{% for n in rule_facts %}<li>{{ n }}</li>{% endfor %}</ul>
+    <div class="rule-group">
+      <h3>Verifiable facts <span>observable in the address or the pasted headers</span></h3>
+      <ul>{% for n in rule_facts %}<li>{{ n }}</li>{% endfor %}</ul>
+    </div>
     {% endif %}
     {% if rule_judgements %}
-    <div class="mt-2 fw-semibold small">Judgements made by the rules <span class="text-muted fw-normal">(based on wording and lists, so not proof)</span></div>
-    <ul class="mb-2">{% for n in rule_judgements %}<li>{{ n }}</li>{% endfor %}</ul>
+    <div class="rule-group">
+      <h3>Judgements made by the rules <span>pattern and list checks: indicative, not proof</span></h3>
+      <ul>{% for n in rule_judgements %}<li>{{ n }}</li>{% endfor %}</ul>
+    </div>
     {% endif %}
-    <div class="small text-muted">The cards below show what the AI model itself noticed. That describes the model, not proof about the message.</div>
-  </div>
+  </section>
   {% endif %}
 
-  <div class="row g-4">
+  <div class="two-col">
+    <section class="panel">
+      <p class="kicker">Model interpretability</p>
+      <h2>What the model weighed most</h2>
+      <p class="muted">The three signals with the largest SHAP contribution toward <strong>{{ result }}</strong>. This describes the model, not proof about the message.</p>
+      {% for exp in explanations %}
+      <article class="signal {{ 'sig-bad' if exp.direction == 'phishing' else 'sig-good' }}">
+        <div class="signal-top">
+          <code>{{ exp.feature }}</code>
+          <span class="dir">{{ '+ pushes toward phishing' if exp.direction == 'phishing' else '- pushes toward legitimate' }}</span>
+        </div>
+        <p>{{ exp.text }}</p>
+        <div class="bar"><i style="width: {{ [exp.percentage, 100] | min }}%"></i></div>
+        <div class="signal-meta"><span>Relative impact {{ exp.percentage }}%</span><span>SHAP {{ exp.shap_value }}</span></div>
+      </article>
+      {% endfor %}
+    </section>
 
-    <!-- SHAP Explanations -->
-    <div class="col-lg-7">
-      <div class="card h-100">
-        <div class="card-body p-4">
-          <h5 class="fw-semibold mb-1">💡 Why did the AI decide this?</h5>
-          <p class="text-muted small mb-3">
-            SHAP identified these top features that drove the
-            decision toward <strong>{{ result }}</strong>.
-          </p>
-          {% for exp in explanations %}
-          <div class="shap-card mb-3
-            {% if exp.direction == 'phishing' %}shap-card-phishing
-            {% else %}shap-card-legit{% endif %}">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <code class="shap-feat-tag">{{ exp.feature }}</code>
-              <span class="shap-direction-badge
-                {% if exp.direction == 'phishing' %}shap-badge-phishing
-                {% else %}shap-badge-legit{% endif %}">
-                {% if exp.direction == 'phishing' %}
-                  ↑ phishing
-                {% else %}
-                  ↓ legitimate
-                {% endif %}
-              </span>
-            </div>
-            <p class="small mb-2">{{ exp.text }}</p>
-            <div class="shap-bar-track mb-1">
-              <div class="shap-bar-fill
-                {% if exp.direction == 'phishing' %}fill-danger
-                {% else %}fill-safe{% endif %}"
-                style="width: {{ [exp.percentage, 100] | min }}%">
-              </div>
-            </div>
-            <div class="d-flex justify-content-between small shap-meta">
-              <span>Impact: {{ exp.percentage }}%</span>
-              <span>SHAP: {{ exp.shap_value }}</span>
-            </div>
-          </div>
+    <section class="panel">
+      <p class="kicker">User guidance</p>
+      <h2>What to do now</h2>
+      <ol class="steps">
+        {% for tip in tips %}<li>{{ tip }}</li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <section class="panel table-panel">
+    <div class="table-head">
+      <div>
+        <p class="kicker">Full attribution</p>
+        <h2>Every signal that was checked</h2>
+        <p class="muted">Some signals push toward phishing even when the final verdict is legitimate. This is normal for an ensemble model.</p>
+      </div>
+      <button type="button" class="ghost small" id="toggle-btn" onclick="toggleTable()">Hide table</button>
+    </div>
+    <div id="feature-table-wrapper" class="table-scroll">
+      <table class="grid">
+        <thead><tr><th>Feature</th><th>Value</th><th>SHAP score</th><th>Impact</th><th>Direction</th></tr></thead>
+        <tbody>
+          {% for feature, value in features.items() %}
+          <tr>
+            <td><code>{{ feature }}</code></td>
+            <td>{{ value }}</td>
+            <td class="{{ 'num-bad' if shap_scores[feature] > 0 else 'num-good' }}">{{ ('+' if shap_scores[feature] > 0 else '') ~ ('%.4f' | format(shap_scores[feature])) }}</td>
+            <td class="impact"><div class="bar thin"><i class="{{ 'fill-bad' if shap_scores[feature] > 0 else 'fill-good' }}" style="width: {{ [shap_pcts[feature], 100] | min }}%"></i></div><small>{{ shap_pcts[feature] }}%</small></td>
+            <td><span class="dir-tag {{ 'tag-bad' if shap_scores[feature] > 0 else 'tag-good' }}">{{ 'Phishing' if shap_scores[feature] > 0 else 'Legitimate' }}</span></td>
+          </tr>
           {% endfor %}
-        </div>
-      </div>
+        </tbody>
+      </table>
     </div>
+  </section>
 
-    <!-- Awareness Tips -->
-    <div class="col-lg-5">
-      <div class="card h-100">
-        <div class="card-body p-4">
-          <h5 class="fw-semibold mb-3">🎓 Cybersecurity awareness tips</h5>
-          <ul class="list-unstyled tips-list mb-0">
-            {% for tip in tips %}
-            <li class="tip-item">
-              <span class="tip-bullet">🔹</span>
-              <span class="small">{{ tip }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
-      </div>
+  <section class="panel feedback">
+    <div>
+      <p class="kicker">Human review</p>
+      <h2>Was this result wrong?</h2>
+      <p class="muted">Optional. Sending this sample puts it in a review queue that a person reads. Nothing is retrained from a single report.</p>
     </div>
+    <form method="post" action="/feedback">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="input_type" value="{{ input_type }}">
+      <input type="hidden" name="model_result" value="{{ result }}">
+      <input type="hidden" name="feedback_text" value="{{ feedback_text }}">
+      {% if result == 'Phishing' %}
+      <button class="submit small-submit" type="submit" name="user_label" value="legitimate">This is actually safe</button>
+      {% else %}
+      <button class="submit small-submit danger" type="submit" name="user_label" value="phishing">This is actually phishing</button>
+      {% endif %}
+    </form>
+  </section>
 
-  </div>
-
-  <!-- Feature Table -->
-  <div class="card mt-4">
-    <div class="card-body p-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h5>📊 Complete feature breakdown</h5>
-<p class="text-muted small">
-  Every feature used by the model with its SHAP value.
-  <strong>Direction shows whether each individual feature pushed toward
-  Phishing (+) or Legitimate (−). Some features may push in the opposite
-  direction to the overall result — this is normal and shows the model's
-  complete reasoning.</strong>
-</p>
-        </div>
-        <button class="btn btn-sm btn-outline-secondary"
-                onclick="toggleTable()" id="toggle-btn">
-          Hide table
-        </button>
-      </div>
-      <div id="feature-table-wrapper">
-        <div class="table-responsive">
-          <table class="table table-sm table-bordered table-hover mb-0">
-            <thead class="table-dark">
-              <tr>
-                <th>Feature</th>
-                <th>Value</th>
-                <th>SHAP score</th>
-                <th>Impact</th>
-                <th>Direction</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for feature, value in features.items() %}
-              <tr>
-                <td><code>{{ feature }}</code></td>
-                <td>{{ value }}</td>
-                <td>
-                  {% if shap_scores[feature] > 0 %}
-                    <span class="text-danger fw-semibold">
-                      +{{ "%.4f" | format(shap_scores[feature]) }}
-                    </span>
-                  {% else %}
-                    <span class="text-success fw-semibold">
-                      {{ "%.4f" | format(shap_scores[feature]) }}
-                    </span>
-                  {% endif %}
-                </td>
-                <td style="min-width:90px">
-                  <div class="mini-bar-track">
-                    <div class="mini-bar-fill
-                      {% if shap_scores[feature] > 0 %}fill-danger
-                      {% else %}fill-safe{% endif %}"
-                      style="width:{{ [shap_pcts[feature],100]|min }}%">
-                    </div>
-                  </div>
-                  <small class="text-muted">
-                    {{ shap_pcts[feature] }}%
-                  </small>
-                </td>
-                <td>
-                  {% if shap_scores[feature] > 0 %}
-                    <span class="text-danger small">Phishing</span>
-                  {% else %}
-                    <span class="text-success small">Legitimate</span>
-                  {% endif %}
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card mb-4">
-    <div class="card-body p-4">
-      <h6 class="fw-semibold mb-1">Was this result wrong?</h6>
-      <p class="text-muted small mb-3">
-        Optional. If you click, the text you checked is sent to the project's review queue so a person can
-        check it and it can help improve future versions. Nothing is trained automatically.
-      </p>
-      <form method="post" action="/feedback" class="d-flex gap-2 flex-wrap">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="input_type" value="{{ input_type }}">
-        <input type="hidden" name="model_result" value="{{ result }}">
-        <input type="hidden" name="feedback_text" value="{{ feedback_text }}">
-        {% if result == 'Phishing' %}
-        <button class="btn btn-outline-secondary btn-sm" name="user_label" value="legitimate">This is actually safe</button>
-        {% else %}
-        <button class="btn btn-outline-danger btn-sm" name="user_label" value="phishing">This is actually phishing</button>
-        {% endif %}
-      </form>
-    </div>
-  </div>
-
-  <div class="text-center mt-4 pb-4">
-    <a href="/" class="btn btn-primary btn-lg px-5">
-      🔍 Check another input
-    </a>
-  </div>
-
+  <p class="disclaimer">Educational tool. Results come from a model tested on held-out data and can be wrong. Check the sender or address through an official channel before acting.</p>
+  <div class="center"><a class="submit as-link" href="/">Analyse another link or email</a></div>
 </div>
 
 <script>
+  function toggleTheme() {
+    var html = document.documentElement;
+    var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next); localStorage.setItem('xai-theme', next);
+  }
   var tableVisible = true;
   function toggleTable() {
-    var wrapper = document.getElementById('feature-table-wrapper');
-    var btn = document.getElementById('toggle-btn');
-    if (tableVisible) {
-      wrapper.style.display = 'none';
-      btn.textContent = 'Show table';
-    } else {
-      wrapper.style.display = 'block';
-      btn.textContent = 'Hide table';
-    }
     tableVisible = !tableVisible;
+    document.getElementById('feature-table-wrapper').hidden = !tableVisible;
+    document.getElementById('toggle-btn').textContent = tableVisible ? 'Hide table' : 'Show table';
   }
 </script>
-
 </body>
 </html>
