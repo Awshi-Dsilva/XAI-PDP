@@ -11,3 +11,7 @@ venv/
 *.bak
 *.bak2
 *.bak3
+
+data/email_dataset.csv
+model/url_explainer.pkl
+model_BACKUP/url_explainer.pkl
